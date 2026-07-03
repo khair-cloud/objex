@@ -8,6 +8,7 @@ import type {
 } from "@/lib/supabase/types";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { TimePicker24 } from "@/components/ui/time-picker";
 
 const selectClass =
   "h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -112,25 +113,21 @@ export function HabitudeFields({
       <div className="flex flex-wrap gap-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${idPrefix}-heure`}>Heure de début</Label>
-          <Input
+          <TimePicker24
             id={`${idPrefix}-heure`}
             name="heure_planifiee"
-            type="time"
-            className="w-fit"
-            value={heureDebut}
-            onChange={(e) => setHeureDebut(e.target.value)}
+            defaultValue={defaults?.heureDebut}
+            onChange={setHeureDebut}
           />
         </div>
 
         {heureDebut ? (
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${idPrefix}-heure-fin`}>Heure de fin</Label>
-            <Input
+            <TimePicker24
               id={`${idPrefix}-heure-fin`}
               name="heure_fin"
-              type="time"
-              className="w-fit"
-              defaultValue={defaults?.heureFin ?? ""}
+              defaultValue={defaults?.heureFin}
             />
           </div>
         ) : null}

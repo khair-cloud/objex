@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { Input } from "@/components/ui/input";
+
 /**
  * Sélecteur d'heure forcé en 24h (heures + minutes), indépendant de la locale
  * du navigateur — contrairement à `<input type="time">` natif qui peut
@@ -16,30 +18,54 @@ const MINUTE_STEP = Array.from({ length: 12 }, (_, i) =>
   String(i * 5).padStart(2, "0"),
 );
 
-export function TimePicker24({
-  name,
-  id,
-  defaultValue,
-  required,
-}: {
-  name: string;
-  id?: string;
-  defaultValue?: string;
-  required?: boolean;
-}) {
+function useTimeValue(
+  defaultValue: string | undefined,
+  onChange?: (value: string) => void,
+) {
   const initialHour = defaultValue ? defaultValue.slice(0, 2) : "";
   const initialMinute = defaultValue ? defaultValue.slice(3, 5) : "";
 
   const [hour, setHour] = useState(initialHour);
   const [minute, setMinute] = useState(initialMinute);
 
-  // Conserve une minute personnalisée (non multiple de 5) déjà enregistrée.
   const minutes =
     initialMinute && !MINUTE_STEP.includes(initialMinute)
       ? [...MINUTE_STEP, initialMinute].sort()
       : MINUTE_STEP;
 
   const value = hour && minute ? `${hour}:${minute}` : "";
+
+  function updateHour(next: string) {
+    setHour(next);
+    const nextValue = next && minute ? `${next}:${minute}` : "";
+    onChange?.(nextValue);
+  }
+
+  function updateMinute(next: string) {
+    setMinute(next);
+    const nextValue = hour && next ? `${hour}:${next}` : "";
+    onChange?.(nextValue);
+  }
+
+  return { hour, minute, minutes, value, updateHour, updateMinute };
+}
+
+export function TimePicker24({
+  name,
+  id,
+  defaultValue,
+  required,
+  onChange,
+}: {
+  /** Nom du champ caché soumis au formulaire. Omis si le parent gère la valeur. */
+  name?: string;
+  id?: string;
+  defaultValue?: string;
+  required?: boolean;
+  onChange?: (value: string) => void;
+}) {
+  const { hour, minute, minutes, value, updateHour, updateMinute } =
+    useTimeValue(defaultValue, onChange);
 
   return (
     <div className="flex items-center gap-1">
@@ -48,7 +74,7 @@ export function TimePicker24({
         aria-label="Heures"
         className={selectClass}
         value={hour}
-        onChange={(e) => setHour(e.target.value)}
+        onChange={(e) => updateHour(e.target.value)}
         required={required}
       >
         <option value="">--</option>
@@ -63,7 +89,7 @@ export function TimePicker24({
         aria-label="Minutes"
         className={selectClass}
         value={minute}
-        onChange={(e) => setMinute(e.target.value)}
+        onChange={(e) => updateMinute(e.target.value)}
         required={required}
       >
         <option value="">--</option>
@@ -73,7 +99,63 @@ export function TimePicker24({
           </option>
         ))}
       </select>
+      {name ? <input type="hidden" name={name} value={value} /> : null}
+    </div>
+  );
+}
+
+/** Date (`YYYY-MM-DD`) + heure 24h combinées en `YYYY-MM-DDTHH:mm` pour les formulaires. */
+export function DateTimePicker24({
+  name,
+  id,
+  defaultValue,
+  required,
+}: {
+  name: string;
+  id?: string;
+  /** ISO ou `YYYY-MM-DDTHH:mm`. */
+  defaultValue?: string;
+  required?: boolean;
+}) {
+  const parsedDate = defaultValue
+    ? defaultValue.includes("T")
+      ? defaultValue.slice(0, 10)
+      : formatIsoDate(defaultValue)
+    : "";
+  const parsedTime = defaultValue?.includes("T")
+    ? defaultValue.slice(11, 16)
+    : "";
+
+  const [date, setDate] = useState(parsedDate);
+  const [time, setTime] = useState(parsedTime);
+
+  const value = date && time ? `${date}T${time}` : "";
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Input
+        id={id}
+        type="date"
+        value={date}
+        onChange={(e) => setDate(e.target.value)}
+        required={required}
+        className="w-fit"
+      />
+      <TimePicker24
+        defaultValue={parsedTime || undefined}
+        required={required}
+        onChange={setTime}
+      />
       <input type="hidden" name={name} value={value} />
     </div>
   );
+}
+
+function formatIsoDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
 }

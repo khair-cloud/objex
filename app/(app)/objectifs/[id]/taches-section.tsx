@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { DateTimePicker24 } from "@/components/ui/time-picker";
 import {
   completerTacheAction,
   createTacheAction,
@@ -30,7 +31,7 @@ function formatDateHeure(value: string) {
   return format(new Date(value), "d MMM yyyy 'à' HH:mm", { locale: fr });
 }
 
-/** Convertit une date ISO en valeur `datetime-local` (`YYYY-MM-DDTHH:mm`). */
+/** Convertit une date ISO en valeur `YYYY-MM-DDTHH:mm`. */
 function toDatetimeLocal(iso: string) {
   return format(new Date(iso), "yyyy-MM-dd'T'HH:mm");
 }
@@ -68,11 +69,9 @@ function TacheEditForm({ tache }: { tache: Tache }) {
 
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${p}-date`}>Date & heure</Label>
-          <Input
+          <DateTimePicker24
             id={`${p}-date`}
             name="date_heure"
-            type="datetime-local"
-            className="w-fit"
             defaultValue={
               tache.date_heure ? toDatetimeLocal(tache.date_heure) : undefined
             }
@@ -233,12 +232,7 @@ export function TachesSection({
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="tache-date">Date & heure</Label>
-              <Input
-                id="tache-date"
-                name="date_heure"
-                type="datetime-local"
-                className="w-fit"
-              />
+              <DateTimePicker24 id="tache-date" name="date_heure" />
             </div>
           </div>
 
