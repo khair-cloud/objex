@@ -211,25 +211,29 @@ export function Timeline({
   entries,
   untimedHabits,
   actions,
+  showNow = true,
 }: {
   now: Date;
   entries: TimelineEntry[];
   untimedHabits: UntimedHabit[];
   actions: TimelineActions;
+  showNow?: boolean;
 }) {
-  const nowHour = now.getHours();
   const extents = entries.flatMap((e) => [
     e.minutes / 60,
     (e.endMinutes ?? e.minutes) / 60,
   ]);
-  const startHour = Math.max(
-    0,
-    Math.min(8, nowHour, ...extents.map((h) => Math.floor(h))),
-  );
-  const endHour = Math.min(
-    24,
-    Math.max(20, nowHour + 1, ...extents.map((h) => Math.ceil(h) + 1)),
-  );
+  // Fenêtre par défaut 8h–20h, élargie par les entrées et — pour aujourd'hui —
+  // par l'heure courante afin que la ligne « maintenant » reste visible.
+  const startCandidates = [8, ...extents.map((h) => Math.floor(h))];
+  const endCandidates = [20, ...extents.map((h) => Math.ceil(h) + 1)];
+  if (showNow) {
+    const nowHour = now.getHours();
+    startCandidates.push(nowHour);
+    endCandidates.push(nowHour + 1);
+  }
+  const startHour = Math.max(0, Math.min(...startCandidates));
+  const endHour = Math.min(24, Math.max(...endCandidates));
 
   const hours = Array.from(
     { length: endHour - startHour + 1 },
@@ -282,26 +286,27 @@ export function Timeline({
         </section>
       ) : null}
 
-      {entries.length > 0 ? (
-        <div className="relative" style={{ height: containerHeight }}>
-          {hours.map((hour) => (
-            <div
-              key={hour}
-              className="absolute right-0 left-0 flex items-start"
-              style={{ top: (hour - startHour) * HOUR_HEIGHT }}
-            >
-              <span className="w-14 shrink-0 -translate-y-2 pr-2 text-right text-[11px] tabular-nums text-muted-foreground">
-                {String(hour).padStart(2, "0")}:00
-              </span>
-              <span className="mt-px h-px flex-1 bg-border" />
-            </div>
-          ))}
+      <div className="relative" style={{ height: containerHeight }}>
+        {hours.map((hour) => (
+          <div
+            key={hour}
+            className="absolute right-0 left-0 flex items-start"
+            style={{ top: (hour - startHour) * HOUR_HEIGHT }}
+          >
+            <span className="w-14 shrink-0 -translate-y-2 pr-2 text-right text-[11px] tabular-nums text-muted-foreground">
+              {String(hour).padStart(2, "0")}:00
+            </span>
+            <span className="mt-px h-px flex-1 bg-border" />
+          </div>
+        ))}
 
+        {showNow ? (
           <NowLine
             startHour={startHour}
             endHour={endHour}
             hourHeight={HOUR_HEIGHT}
           />
+        ) : null}
 
           {entries.map((entry) => {
             const color = entryColor(entry.objectifId);
@@ -356,18 +361,7 @@ export function Timeline({
               </div>
             );
           })}
-        </div>
-      ) : untimedHabits.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed py-16 text-center">
-          <div className="flex size-11 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-            <Clock className="size-5" aria-hidden />
-          </div>
-          <p className="text-sm font-medium">Rien de planifié aujourd&apos;hui</p>
-          <p className="text-sm text-muted-foreground">
-            Ajoute des tâches, des habitudes ou un bloc de temps.
-          </p>
-        </div>
-      ) : null}
+      </div>
     </div>
   );
 }

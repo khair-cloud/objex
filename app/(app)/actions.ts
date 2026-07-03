@@ -38,11 +38,15 @@ export async function createTimeBlockAction(formData: FormData) {
   if (!titre || !heureDebut || !heureFin || heureFin <= heureDebut) return;
 
   const objectifId = String(formData.get("objectif_id") ?? "").trim();
+  const dateStr = String(formData.get("date") ?? "").trim();
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(dateStr)
+    ? dateStr
+    : format(new Date(), "yyyy-MM-dd");
 
   await createTimeBlock({
     titre,
     objectif_id: objectifId || null,
-    date: format(new Date(), "yyyy-MM-dd"),
+    date,
     heure_debut: heureDebut,
     heure_fin: heureFin,
   });

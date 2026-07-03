@@ -96,9 +96,11 @@ export async function getHabitudesDuJour(
  * (date UTC, cohérente avec le `current_date` posé à la complétion).
  * Sert à afficher l'état "fait aujourd'hui" dans la vue.
  */
-export async function getHabitudeCompletionsDuJour(): Promise<Set<string>> {
+export async function getHabitudeCompletionsDuJour(
+  date?: string,
+): Promise<Set<string>> {
   const supabase = getSupabaseServerClient();
-  const jour = new Date().toISOString().slice(0, 10);
+  const jour = date ?? new Date().toISOString().slice(0, 10);
 
   const { data, error } = await supabase
     .from("tracking")
@@ -115,10 +117,13 @@ export async function getHabitudeCompletionsDuJour(): Promise<Set<string>> {
   return new Set(data.map((row) => row.source_id));
 }
 
-/** Rendez-vous (tâches `type = rendez_vous`) planifiés le lendemain. */
-export async function getRendezVousDemain(): Promise<TacheDuJour[]> {
+/**
+ * Rendez-vous (tâches `type = rendez_vous`) planifiés le lendemain du jour
+ * de référence (par défaut : aujourd'hui).
+ */
+export async function getRendezVousDemain(from?: Date): Promise<TacheDuJour[]> {
   const supabase = getSupabaseServerClient();
-  const demain = addDays(new Date(), 1);
+  const demain = addDays(from ?? new Date(), 1);
 
   const { data, error } = await supabase
     .from("taches")

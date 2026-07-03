@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
-import { format } from "date-fns";
+import Link from "next/link";
+import { addDays, format, isSameDay, isValid, parse } from "date-fns";
 import { fr } from "date-fns/locale";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 
 import {
   getHabitudeCompletionsDuJour,
@@ -19,7 +21,7 @@ import { objectifColor } from "@/components/timeline/colors";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Plus } from "lucide-react";
+import { TimePicker24 } from "@/components/ui/time-picker";
 import {
   annulerHabitudeAction,
   completerHabitudeAction,
@@ -52,10 +54,32 @@ function minutesFromHeure(heure: string) {
   return Number(h) * 60 + Number(m);
 }
 
-export default async function AujourdhuiPage() {
-  const now = new Date();
+/** Date sélectionnée depuis `?date=YYYY-MM-DD`, sinon aujourd'hui. */
+function parseDateParam(value: string | undefined): Date {
+  if (value) {
+    const parsed = parse(value, "yyyy-MM-dd", new Date());
+    if (isValid(parsed)) return parsed;
+  }
+  return new Date();
+}
 
-  const jour = format(now, "yyyy-MM-dd");
+/** Lien vers un jour donné (`/` pour aujourd'hui, sinon `/?date=…`). */
+function hrefForDay(date: Date, today: Date): string {
+  return isSameDay(date, today) ? "/" : `/?date=${format(date, "yyyy-MM-dd")}`;
+}
+
+export default async function AujourdhuiPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ date?: string }>;
+}) {
+  const today = new Date();
+  const { date: dateParam } = await searchParams;
+  const selected = parseDateParam(dateParam);
+  const isToday = isSameDay(selected, today);
+
+  const now = isToday ? today : selected;
+  const jour = format(selected, "yyyy-MM-dd");
 
   const [
     taches,
@@ -65,10 +89,10 @@ export default async function AujourdhuiPage() {
     timeBlocks,
     objectifs,
   ] = await Promise.all([
-    getTachesDuJour(now),
-    getHabitudesDuJour(now),
-    getRendezVousDemain(),
-    getHabitudeCompletionsDuJour(),
+    getTachesDuJour(selected),
+    getHabitudesDuJour(selected),
+    getRendezVousDemain(selected),
+    getHabitudeCompletionsDuJour(jour),
     getTimeBlocksDuJour(jour),
     getObjectifs(),
   ]);
@@ -148,12 +172,40 @@ export default async function AujourdhuiPage() {
       <header className="mb-6 flex items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">
-            Aujourd&apos;hui
+            {isToday
+              ? "Aujourd'hui"
+              : capitalize(format(selected, "EEEE d MMMM", { locale: fr }))}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {capitalize(format(now, "EEEE d MMMM", { locale: fr }))}
+            {capitalize(format(selected, "EEEE d MMMM yyyy", { locale: fr }))}
           </p>
         </div>
+
+        <nav className="flex items-center gap-1" aria-label="Navigation jour">
+          <Button
+            variant="outline"
+            size="icon-sm"
+            aria-label="Jour précédent"
+            render={
+              <Link href={hrefForDay(addDays(selected, -1), today)} />
+            }
+          >
+            <ChevronLeft />
+          </Button>
+          {!isToday ? (
+            <Button variant="outline" size="sm" render={<Link href="/" />}>
+              Aujourd&apos;hui
+            </Button>
+          ) : null}
+          <Button
+            variant="outline"
+            size="icon-sm"
+            aria-label="Jour suivant"
+            render={<Link href={hrefForDay(addDays(selected, 1), today)} />}
+          >
+            <ChevronRight />
+          </Button>
+        </nav>
       </header>
 
       <details className="mb-6 rounded-lg border border-dashed">
@@ -163,6 +215,7 @@ export default async function AujourdhuiPage() {
         </summary>
 
         <form action={createTimeBlockAction} className="space-y-3 px-3 pb-3">
+          <input type="hidden" name="date" value={jour} />
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="tb-titre">Titre</Label>
             <Input
@@ -193,24 +246,12 @@ export default async function AujourdhuiPage() {
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="tb-debut">Début</Label>
-              <Input
-                id="tb-debut"
-                name="heure_debut"
-                type="time"
-                required
-                className="w-fit"
-              />
+              <TimePicker24 id="tb-debut" name="heure_debut" required />
             </div>
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="tb-fin">Fin</Label>
-              <Input
-                id="tb-fin"
-                name="heure_fin"
-                type="time"
-                required
-                className="w-fit"
-              />
+              <TimePicker24 name="heure_fin" required />
             </div>
           </div>
 
@@ -224,6 +265,7 @@ export default async function AujourdhuiPage() {
         now={now}
         entries={entries}
         untimedHabits={untimedHabits}
+        showNow={isToday}
         actions={{
           completerTacheAction,
           rouvrirTacheAction,
